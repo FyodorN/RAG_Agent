@@ -1,0 +1,47 @@
+Команда:
+
+$ echo '{"session_id":"h1","message":"Когда дедлайн?"}' > p.json
+curl -s -D - -X POST http://localhost:8000/chat \
+  -H "Content-Type: application/json" \
+  --data-binary @p.json
+
+=========================
+Вывод:
+=========================
+HTTP/1.1 200 OK
+date: Thu, 07 May 2026 11:54:01 GMT
+server: uvicorn
+content-length: 720
+content-type: application/json
+x-request-id: 031cd269-052d-49cd-83c0-f63ac9ee1d54
+
+{"answer":"[FAKE_LLM]: Контекст:\n[Источник: deadlines.txt | Общая информация]\nПрием заявок на летнюю стажировку открывается 1 апреля.\nДедлайн подачи документов — 25 апреля.\n","status":"answered","need_clarification":false,"clarification_question":null,"sources":[{"file":"deadlines.txt","snippet":"Прием заявок на летнюю стажировку открывается 1 апреля. Дедлайн подачи документов — 25 апреля. Результаты отбора публикуются 1 мая. Начало стажировки — 1 июня."}],"session_id":"h1"}
+
+
+=========================
+Команда:
+=========================
+
+$ for msg in \
+  '{"session_id":"a","message":"Какая стипендия?"}' \
+  '{"session_id":"b","message":"Какая стипендия в Германии?"}' \
+  '{"session_id":"c","message":"Когда дедлайн?"}' \
+  '{"session_id":"d","message":"Есть ли стажировка в Испании?"}'; do
+    echo "$msg" > p.json
+    echo -n "→ $msg => "
+    curl -s -X POST http://localhost:8000/chat \
+      -H "Content-Type: application/json" --data-binary @p.json \
+    | python -c "import sys,json; d=json.load(sys.stdin); print(d.get('status','ERROR'), '|', d.get('answer','')[:50])"
+done
+
+
+=========================
+Вывод:
+=========================
+
+→ {"session_id":"a","message":"Какая стипендия?"} => needs_clarification | РЈС‚РѕС‡РЅРёС‚Рµ, РїРѕР¶Р°Р»СѓР№СЃС‚Р°, Р»РѕРєР°С†
+→ {"session_id":"b","message":"Какая стипендия в Германии?"} => answered | [FAKE_LLM]: РљРѕРЅС‚РµРєСЃС‚:
+[Р СЃС‚РѕС‡РЅРёРє: g
+→ {"session_id":"c","message":"Когда дедлайн?"} => answered | [FAKE_LLM]: РљРѕРЅС‚РµРєСЃС‚:
+[Р СЃС‚РѕС‡РЅРёРє: d
+→ {"session_id":"d","message":"Есть ли стажировка в Испании?"} => not_found | Р’ Р±Р°Р·Рµ Р·РЅР°РЅРёР№ РЅРµС‚ РёРЅС„РѕСЂРјР°С†Рё

@@ -1,0 +1,37 @@
+Версия app/api/chat.py - Почему это правильно
+
+API остаётся "тонким":
+	request → use_case → response
+
+Нет:
+- RAG логики
+- LangGraph
+- intent
+	->всё это скрыто в нижних слоях
+
+
+2. Use-case = единственная точка входа в бизнес-логику
+use_case.execute(...)
+
+это позволит:
+- тестировать без FastAPI
+- переиспользовать (CLI, batch, etc.)
+
+
+3. Dependency Injection уже готов к продакшену
+Depends(get_chat_use_case)
+
+Позже можно:
+заменить InMemory -> Redis;
+добавить tracing / metrics.
+
+
+Не нужно:
+
+Класть graph в API - это ломает архитектуру:
+# НЕЛЬЗЯ
+graph.invoke(...)
+
+
+Делать retriever в endpoint - это responsibility application слоя.
+

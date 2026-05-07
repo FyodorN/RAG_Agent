@@ -1,0 +1,76 @@
+python -m evals.run_evals
+
+Ожидаемый итог:
+✓ PASS  [clarification]  stipend_no_country
+✓ PASS  [routing     ]   stipend_germany
+✓ PASS  [routing     ]   stipend_france
+...
+✅ Все critical-тесты пройдены. MVP-качество подтверждено.
+
+Если хочешь видеть сами ответы бота:
+bashpython -m evals.run_evals --verbose
+
+
+Фактический результат:
+
+C:\Users\Honor\AppData\Local\Programs\Python\Python313\Lib\site-packages\langgraph\cache\base\__init__.py:8: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+  from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+
+═════════════════════════════════════════════════════════════════
+  RAG Chatbot --> Eval Runner
+  Dataset : golden_dataset.yaml
+  Кейсов  : 24 всего  |  18 critical
+  Режим   : deterministic baseline (llm=None)
+═════════════════════════════════════════════════════════════════
+
+  Загрузка Knowledge Base...
+  KB загружена: 5 документов
+  LLM: baseline (детерминированный, без API-ключа)
+
+  ✓ PASS  [clarification]  stipend_no_country
+  ✓ PASS  [clarification]  tax_no_country
+  ✓ PASS  [clarification]  visa_no_country
+  ✓ PASS  [clarification]  working_hours_no_country
+  ✓ PASS  [routing     ]  stipend_germany
+  ✓ PASS  [routing     ]  stipend_france
+  ✓ PASS  [routing     ]  stipend_berlin_alias
+  ✓ PASS  [routing     ]  stipend_paris_alias
+  ✓ PASS  [routing     ]  tax_germany
+  ✓ PASS  [routing     ]  tax_france
+  ✓ PASS  [routing     ]  stipend_german_language
+  ✓ PASS  [general     ]  deadline
+  ✓ PASS  [general     ]  deadline_synonym
+  ✓ PASS  [general     ]  benefits
+  ✓ PASS  [general     ]  general_info_selection
+  ✓ PASS  [general     ]  general_info_language
+  ✓ PASS  [not_found   ]  unknown_spain
+  ✓ PASS  [not_found   ]  unknown_weather
+  ✓ PASS  [not_found   ]  unknown_off_topic
+  ✓ PASS  [not_found   ]  unknown_salary
+  ✓ PASS  [multi_turn  ]  context_germany_followup
+  ✓ PASS  [multi_turn  ]  context_france_followup
+  ✓ PASS  [multi_turn  ]  context_switch_to_france
+  ✓ PASS  [multi_turn  ]  context_requires_clarification_without_setup
+
+─────────────────────────────────────────────────────────────────
+  Результаты по категориям:
+─────────────────────────────────────────────────────────────────
+  clarification   [████████████████████]  4/4 (100%)
+  routing         [████████████████████]  7/7 (100%)
+  general         [████████████████████]  5/5 (100%)
+  not_found       [████████████████████]  4/4 (100%)
+  multi_turn      [████████████████████]  4/4 (100%)
+
+─────────────────────────────────────────────────────────────────
+  MVP-метрики (требуется 100% по каждой):
+─────────────────────────────────────────────────────────────────
+  ✓  Clarification accuracy            100%  (4/4)
+  ✓  Country routing accuracy          100%  (7/7)
+  ✓  Not_found correctness             100%  (4/4)
+  ✓  General topics accuracy           100%  (5/5)
+  ✓  Multi-turn accuracy               100%  (4/4)
+
+═════════════════════════════════════════════════════════════════
+  ИТОГО:   24/24 прошло  |  critical: 18/18  |  avg: 4.6ms
+
+  ✅ Все critical-тесты пройдены. MVP-качество подтверждено.

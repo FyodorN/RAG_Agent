@@ -1,0 +1,93 @@
+[build-system]
+requires = ["hatchling>=1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rag-chatbot"
+version = "0.1.0"
+description = "MVP RAG chatbot service built with FastAPI + LangGraph"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+license = { text = "Proprietary" }
+authors = [
+  { name = "Your Team" }
+]
+keywords = ["fastapi", "langgraph", "rag", "llm", "chatbot"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Framework :: FastAPI",
+  "Typing :: Typed",
+]
+
+dependencies = [
+  "fastapi>=0.116,<0.118",
+  "uvicorn[standard]>=0.35,<0.37",
+
+  "pydantic>=2.11,<3.0",
+  "pydantic-settings>=2.10,<3.0",
+
+  "langgraph>=0.6.0,<0.8",
+
+  "openai>=1.108,<2.0",
+
+  "httpx>=0.28,<0.29",
+  "tenacity>=9.1,<10.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.4,<9.0",
+  "pytest-asyncio>=1.1,<2.0",
+  "pytest-cov>=6.2,<7.0",
+  "ruff>=0.12,<0.13",
+  "mypy>=1.17,<2.0",
+  "pyyaml>=6.0,<7.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = [
+  "-q",
+  "--strict-markers",
+  "--disable-warnings",
+  "--cov=app",
+  "--cov-report=term-missing",
+]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["app", "tests", "scripts", "evals"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+pretty = true
+exclude = ["knowledge_base/", ".venv/", "evals/"]
+
+[[tool.mypy.overrides]]
+module = ["langchain.*", "langgraph.*"]
+ignore_missing_imports = true

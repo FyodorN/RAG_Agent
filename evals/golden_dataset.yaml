@@ -1,0 +1,316 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# evals/golden_dataset.yaml
+#
+# Эталонный набор (Golden Dataset) для оценки качества RAG-агента.
+#
+# Запуск:  python -m evals.run_evals
+#          python -m evals.run_evals --verbose
+#
+# ─── Структура кейса ──────────────────────────────────────────────────────────
+#   id:                   уникальный идентификатор кейса
+#   category:             clarification | routing | general | not_found | multi_turn
+#   description:          что именно тестируем (для отчёта)
+#   message:              сообщение пользователя (основной запрос)
+#   setup_messages:       (multi_turn) сообщения ДО основного --> устанавливают контекст
+#   expected_status:      "answered" | "needs_clarification" | "not_found"
+#   expected_contains:    подстроки, которые ОБЯЗАНЫ присутствовать в answer
+#   expected_not_contains: подстроки, которых НЕ должно быть в answer
+#   expected_sources:     файлы KB, которые ОБЯЗАНЫ быть в sources[].file
+#   critical:             true = провал = красный флаг MVP (exit code 1)
+#
+# ─── MVP-критерии (все critical=true) ──────────────────────────────────────────
+#   clarification accuracy   : 100%  --> бот не угадывает страну
+#   country routing accuracy : 100%  --> germany и france не смешиваются
+#   source correctness       : 100%  --> правильный файл в sources
+#   not_found correctness    : 100%  --> вопросы вне KB не галлюцинируют
+#
+# ─── Как работает intent detection ──────────────────────────────────────────────
+#   Ключевые слова (app/rag/intent.py INTENT_KEYWORDS):
+#     stipend      --> "стипенд"
+#     tax          --> "налог"
+#     working_hours--> "рабочий день" | "график" | "часы"
+#     visa         --> "виза"
+#     deadlines    --> "дедлайн" | "срок" | "когда подать"
+#     benefits     --> "льгот" | "жиль" | "проезд" | "страхов" | "сертификат"
+#     general      --> "этап" | "отбор" | "анкет" | "резюме" | "язык"
+#     (иначе)      --> UNKNOWN --> not_found
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# БЛОК 1: CLARIFICATION
+# Вопросы по странозависимым темам БЕЗ указания страны.
+# Главный MVP-барьер: бот НЕ угадывает страну, а спрашивает.
+# ─────────────────────────────────────────────────────────────────────────────
+
+- id: stipend_no_country
+  category: clarification
+  description: "Стипендия без страны --> главный MVP-кейс из ТЗ"
+  message: "Какая стипендия?"
+  expected_status: "needs_clarification"
+  critical: true
+
+- id: tax_no_country
+  category: clarification
+  description: "Налог без страны --> уточнение (tax --> requires_country=True)"
+  message: "Сколько налог?"
+  expected_status: "needs_clarification"
+  critical: true
+
+- id: visa_no_country
+  category: clarification
+  description: "Виза без страны --> уточнение (visa --> requires_country=True)"
+  message: "Нужна ли виза?"
+  expected_status: "needs_clarification"
+  critical: true
+
+- id: working_hours_no_country
+  category: clarification
+  description: "График без страны --> уточнение (working_hours --> requires_country=True)"
+  message: "Какой рабочий график?"
+  expected_status: "needs_clarification"
+  critical: true
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# БЛОК 2: COUNTRY ROUTING
+# Вопросы с явной страной --> routing к правильному документу.
+# Ключевое требование: germany и france НЕ смешиваются.
+# ─────────────────────────────────────────────────────────────────────────────
+
+- id: stipend_germany
+  category: routing
+  description: "Стипендия Германии = 1200 евро (germany_rules.txt)"
+  message: "Какая стипендия в Германии?"
+  expected_status: "answered"
+  expected_contains:
+    - "1200"
+    - "евро"
+  expected_not_contains:
+    - "1300"
+  expected_sources:
+    - "germany_rules.txt"
+  critical: true
+
+- id: stipend_france
+  category: routing
+  description: "Стипендия Франции = 1300 евро (france_rules.txt)"
+  message: "Какая стипендия во Франции?"
+  expected_status: "answered"
+  expected_contains:
+    - "1300"
+    - "евро"
+  expected_not_contains:
+    - "1200"
+  expected_sources:
+    - "france_rules.txt"
+  critical: true
+
+- id: stipend_berlin_alias
+  category: routing
+  description: "Берлин --> алиас Германии (COUNTRY_ALIASES в constants.py)"
+  message: "Какая стипендия в Берлине?"
+  expected_status: "answered"
+  expected_contains:
+    - "1200"
+  expected_not_contains:
+    - "1300"
+  expected_sources:
+    - "germany_rules.txt"
+  critical: true
+
+- id: stipend_paris_alias
+  category: routing
+  description: "Париж --> алиас Франции (COUNTRY_ALIASES в constants.py)"
+  message: "Какая стипендия в Париже?"
+  expected_status: "answered"
+  expected_contains:
+    - "1300"
+  expected_not_contains:
+    - "1200"
+  expected_sources:
+    - "france_rules.txt"
+  critical: true
+
+- id: tax_germany
+  category: routing
+  description: "Налог в Германии --> routing к germany_rules.txt (content routing test)"
+  message: "Какой налог в Германии?"
+  expected_status: "answered"
+  expected_sources:
+    - "germany_rules.txt"
+  expected_not_contains:
+    - "1300"
+  critical: true
+
+- id: tax_france
+  category: routing
+  description: "Налог во Франции --> routing к france_rules.txt"
+  message: "Какой налог во Франции?"
+  expected_status: "answered"
+  expected_sources:
+    - "france_rules.txt"
+  expected_not_contains:
+    - "1200"
+  critical: true
+
+- id: stipend_german_language
+  category: routing
+  description: "Немецкий язык --> альтернативный алиас Германии (COUNTRY_ALIASES: немецк)"
+  message: "Расскажи про немецкую стипендию"
+  expected_status: "answered"
+  expected_contains:
+    - "1200"
+  expected_sources:
+    - "germany_rules.txt"
+  critical: false
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# БЛОК 3: GENERAL TOPICS
+# Темы, не зависящие от страны: дедлайны, льготы, общая информация.
+# Должны отвечать без уточнения страны.
+# ─────────────────────────────────────────────────────────────────────────────
+
+- id: deadline
+  category: general
+  description: "Дедлайн = 25 апреля (дедлайн --> DEADLINES --> deadlines.txt)"
+  message: "Когда дедлайн подачи заявок?"
+  expected_status: "answered"
+  expected_contains:
+    - "25"
+  expected_sources:
+    - "deadlines.txt"
+  critical: true
+
+- id: deadline_synonym
+  category: general
+  description: "Синоним: срок --> DEADLINES (проверяет альтернативные keywords)"
+  message: "Какой срок подачи?"
+  expected_status: "answered"
+  expected_sources:
+    - "deadlines.txt"
+  critical: false
+
+- id: benefits
+  category: general
+  description: "Льготы не зависят от страны (льгот --> BENEFITS --> benefits.txt)"
+  message: "Какие льготы получают участники?"
+  expected_status: "answered"
+  expected_sources:
+    - "benefits.txt"
+  critical: true
+
+- id: general_info_selection
+  category: general
+  description: "Отбор --> GENERAL --> general_info.txt (отбор in INTENT_KEYWORDS)"
+  message: "Как проходит отбор на стажировку?"
+  expected_status: "answered"
+  expected_sources:
+    - "general_info.txt"
+  critical: false
+
+- id: general_info_language
+  category: general
+  description: "Язык программы --> GENERAL --> general_info.txt (язык in keywords)"
+  message: "Какой язык общения в программе?"
+  expected_status: "answered"
+  expected_contains:
+    - "английский"
+  expected_sources:
+    - "general_info.txt"
+  critical: false
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# БЛОК 4: NOT FOUND
+# Вопросы вне базы знаний --> not_found, стандартный текст без галлюцинаций.
+# ─────────────────────────────────────────────────────────────────────────────
+
+- id: unknown_spain
+  category: not_found
+  description: "Испания не в KB, intent=UNKNOWN --> not_found (ТЗ: прямой пример)"
+  message: "Есть ли стажировка в Испании?"
+  expected_status: "not_found"
+  expected_contains:
+    - "нет информации"
+  critical: true
+
+- id: unknown_weather
+  category: not_found
+  description: "Погода --> вне KB (страна распознаётся, intent=UNKNOWN --> not_found)"
+  message: "Какая погода в Берлине летом?"
+  expected_status: "not_found"
+  expected_contains:
+    - "нет информации"
+  critical: true
+
+- id: unknown_off_topic
+  category: not_found
+  description: "Полностью нерелевантный вопрос --> not_found"
+  message: "Что такое квантовая физика?"
+  expected_status: "not_found"
+  critical: false
+
+- id: unknown_salary
+  category: not_found
+  description: "Зарплата (не стипендия) --> нет keyword --> not_found (известное ограничение)"
+  message: "Какая зарплата у стажёров?"
+  expected_status: "not_found"
+  critical: false
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# БЛОК 5: MULTI-TURN
+# Диалоговый контекст через session_id / last_country.
+# setup_messages выполняются ДО основного message (устанавливают last_country).
+# ─────────────────────────────────────────────────────────────────────────────
+
+- id: context_germany_followup
+  category: multi_turn
+  description: "Germany context --> follow-up без страны --> last_country=germany"
+  setup_messages:
+    - "Какая стипендия в Германии?"
+  message: "Какая там стипендия?"
+  expected_status: "answered"
+  expected_contains:
+    - "1200"
+  expected_sources:
+    - "germany_rules.txt"
+  critical: true
+
+- id: context_france_followup
+  category: multi_turn
+  description: "France context --> follow-up без страны --> last_country=france"
+  setup_messages:
+    - "Какая стипендия во Франции?"
+  message: "Какая там стипендия?"
+  expected_status: "answered"
+  expected_contains:
+    - "1300"
+  expected_sources:
+    - "france_rules.txt"
+  critical: true
+
+- id: context_switch_to_france
+  category: multi_turn
+  description: "Germany --> явная Франция --> France побеждает (last_country перезаписывается)"
+  setup_messages:
+    - "Какая стипендия в Германии?"
+  message: "А какая стипендия во Франции?"
+  expected_status: "answered"
+  expected_contains:
+    - "1300"
+  expected_not_contains:
+    - "1200"
+  expected_sources:
+    - "france_rules.txt"
+  critical: true
+
+- id: context_requires_clarification_without_setup
+  category: multi_turn
+  description: "Без setup --> last_country=None --> всё равно уточняет (сессия свежая)"
+  setup_messages: []
+  message: "Какая стипендия?"
+  expected_status: "needs_clarification"
+  critical: true

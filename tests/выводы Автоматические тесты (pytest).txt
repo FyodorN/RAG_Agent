@@ -1,0 +1,116 @@
+# Установить зависимости (один раз)
+python -m pip install -e ".[dev]"
+
+# Запустить все тесты
+pytest tests/ -v
+python -m pytest tests/ -v
+
+# Только unit (быстрее, без HTTP)
+pytest tests/unit/ -v
+
+# Только integration
+pytest tests/integration/ -v
+
+# Конкретный критерий ТЗ
+pytest tests/unit/test_graph.py -v -k "stipend"
+pytest tests/unit/test_retriever.py -v -k "germany or france"
+
+
+Ожидаемый итог:
+tests/unit/test_intent.py          ........ passed
+tests/unit/test_retriever.py       ........... passed
+tests/unit/test_graph.py           .............. passed
+tests/integration/test_chat_api.py ........ passed
+tests/integration/test_session_flow.py ...... passed
+
+========= 47 passed in 3.21s =========
+
+
+Фактический результат всех тестов:
+
+================================================= test session starts =================================================
+platform win32 -- Python 3.13.7, pytest-8.4.2, pluggy-1.6.0
+rootdir: C:\Users\Honor\Documents\Разработка Тестового СДЭК\готовые файлы репозитория\rag-chatbot
+configfile: pyproject.toml
+plugins: anyio-4.11.0, langsmith-0.8.2, asyncio-1.3.0, cov-6.3.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 92 items
+
+tests\integration\test_chat_api.py ......                                                                        [  6%]
+tests\integration\test_session_flow.py ....................                                                      [ 28%]
+tests\unit\test_graph.py ...............                                                                         [ 44%]
+tests\unit\test_intent.py ................................F....                                                  [ 84%]
+tests\unit\test_retriever.py ..............                                                                      [100%]
+
+====================================================== FAILURES =======================================================
+______________________________________________ test_mixed_language_input ______________________________________________
+
+detector = <app.rag.intent.IntentDetector object at 0x000001F06FF2B340>
+
+    def test_mixed_language_input(detector):
+        result = detector.detect(message="stipend в germany")
+
+>       assert result.intent_topic == IntentTopic.STIPEND
+E       AssertionError: assert 'unknown' == 'stipend'
+E
+E         - stipend
+E         + unknown
+
+tests\unit\test_intent.py:161: AssertionError
+=================================================== tests coverage ====================================================
+___________________________________ coverage: platform win32, python 3.13.7-final-0 ___________________________________
+
+Name                                     Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------
+app\__init__.py                              0      0   100%
+app\agent\__init__.py                        0      0   100%
+app\agent\graph.py                          44      0   100%
+app\agent\nodes\__init__.py                  0      0   100%
+app\agent\nodes\check_ambiguity.py          12      0   100%
+app\agent\nodes\detect_intent.py            10      0   100%
+app\agent\nodes\format.py                   10      0   100%
+app\agent\nodes\generate.py                 42      4    90%   110-113
+app\agent\nodes\load_context.py              7      0   100%
+app\agent\nodes\memory.py                    9      0   100%
+app\agent\nodes\retrieve.py                  7      0   100%
+app\agent\nodes\validate.py                 23      1    96%   56
+app\agent\state.py                          19      0   100%
+app\api\__init__.py                          0      0   100%
+app\api\chat.py                             35      6    83%   128-129, 145-154
+app\application\__init__.py                  0      0   100%
+app\application\use_cases\__init__.py        0      0   100%
+app\application\use_cases\chat.py           12      0   100%
+app\config.py                               28      0   100%
+app\core\__init__.py                         0      0   100%
+app\core\constants.py                       21      0   100%
+app\core\exceptions.py                      20      3    85%   18-20
+app\core\logging.py                         31      1    97%   48
+app\core\middleware.py                      30      5    83%   90-108
+app\core\security.py                        25      7    72%   28, 31, 71-77
+app\dependencies.py                         21      0   100%
+app\domain\__init__.py                       0      0   100%
+app\domain\interfaces\__init__.py            0      0   100%
+app\domain\interfaces\llm.py                 5      0   100%
+app\domain\interfaces\memory.py              8      0   100%
+app\domain\interfaces\retriever.py           6      0   100%
+app\domain\models\__init__.py                0      0   100%
+app\domain\models\chat.py                   21      4    81%   49-50, 54-55
+app\domain\models\document.py               18      1    94%   37
+app\infrastructure\__init__.py               0      0   100%
+app\infrastructure\llm\__init__.py           0      0   100%
+app\infrastructure\llm\base.py               5      0   100%
+app\infrastructure\llm\factory.py           11      1    91%   39
+app\infrastructure\llm\fake.py               6      0   100%
+app\infrastructure\llm\openai.py            22     12    45%   44-54, 70-92
+app\infrastructure\memory\__init__.py        0      0   100%
+app\infrastructure\memory\in_memory.py      18      2    89%   66-67
+app\main.py                                 26      2    92%   95-103
+app\rag\__init__.py                          0      0   100%
+app\rag\ingestion.py                        34      7    79%   82, 89, 98, 106-107, 113-114
+app\rag\intent.py                           44      0   100%
+app\rag\retriever.py                        33      0   100%
+----------------------------------------------------------------------
+TOTAL                                      663     56    92%
+=============================================== short test summary info ===============================================
+FAILED tests/unit/test_intent.py::test_mixed_language_input - AssertionError: assert 'unknown' == 'stipend'
+======================================= 1 failed, 91 passed, 1 warning in 3.97s =======================================
